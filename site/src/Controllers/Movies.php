@@ -18,9 +18,31 @@ class Movies extends Controller {
 
         $includeSecondaryFeatures = !empty($_COOKIE['include_secondary_features']);
 
-        $where = $includeSecondaryFeatures ? "" : "WHERE secondary_feature = 0";
+        // search (?s=term): matches the title, or the release year for a 4-digit term
+        $search = mb_substr(trim((string)($_GET['s'] ?? '')), 0, 100);
 
-        $totalRow = $this->db->fetch("SELECT COUNT(*) AS c FROM movies $where");
+        $conditions = [];
+        $params = [];
+
+        if (!$includeSecondaryFeatures) {
+            $conditions[] = "secondary_feature = 0";
+        }
+
+        if ($search !== '') {
+            $searchCondition = "title LIKE :search";
+            $params['search'] = '%' . addcslashes($search, '%_\\') . '%';
+
+            if (preg_match('/^\d{4}$/', $search)) {
+                $searchCondition .= " OR YEAR(release_date) = :year";
+                $params['year'] = (int)$search;
+            }
+
+            $conditions[] = "($searchCondition)";
+        }
+
+        $where = $conditions ? "WHERE " . implode(" AND ", $conditions) : "";
+
+        $totalRow = $this->db->fetch("SELECT COUNT(*) AS c FROM movies $where", $params);
         $totalCount = (int)($totalRow['c'] ?? 0);
 
         $pageSize = self::PAGE_SIZE;
@@ -32,7 +54,7 @@ class Movies extends Controller {
         }
         $offset = ($page - 1) * $pageSize;
 
-        $allMovies = $this->db->fetchAll("SELECT * FROM movies $where ORDER BY start_datetime DESC LIMIT $pageSize OFFSET $offset");
+        $allMovies = $this->db->fetchAll("SELECT * FROM movies $where ORDER BY start_datetime DESC LIMIT $pageSize OFFSET $offset", $params);
 
         $isLoggedIn = $this->auth->isLoggedIn();
 
@@ -74,6 +96,7 @@ class Movies extends Controller {
             ],
             'movies' => $movies,
             'includeSecondaryFeatures' => $includeSecondaryFeatures,
+            'search' => $search,
             'totalCount' => $totalCount,
             'page' => $page,
             'totalPages' => $totalPages,

@@ -9,12 +9,23 @@
 
     > .row {
       display: grid;
-      grid-template-columns: 1fr auto;
+      grid-template-columns: 1fr auto auto;
+      grid-template-areas: "switch count search";
       align-items: center;
-      grid-gap: 10px;
+      grid-gap: 10px 20px;
+
+      // too narrow for one line: the search field moves to its own row
+      @media (max-width: 680px) {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+          "switch count"
+          "search search";
+      }
 
       > .col {
-        &.col-left {
+        &.col-switch {
+          grid-area: switch;
+
           .setting-checkbox {
             display: grid;
             grid-template-columns: 50px auto;
@@ -70,12 +81,126 @@
           }
         }
 
-        &.col-right {
+        &.col-count {
+          grid-area: count;
           opacity: 0.7;
           font-size: 14px;
+          white-space: nowrap;
+        }
+
+        &.col-search {
+          grid-area: search;
+
+          .search-field {
+            position: relative;
+            width: 220px;
+            max-width: 100%;
+
+            @media (max-width: 680px) {
+              width: 100%;
+            }
+
+            input {
+              display: block;
+              width: 100%;
+              height: 36px;
+              margin: 0;
+              padding: 1px 36px 0 14px;
+              -webkit-appearance: none;
+              appearance: none;
+              border: 1px solid $color-bg;
+              border-radius: $border-radius + 2px;
+              background: #000;
+              color: $color-text;
+              font: inherit;
+              outline: none;
+              @include transition(border-color $speed-normal $easing);
+
+              &::placeholder {
+                color: $color-text-subtle;
+                opacity: 1;
+              }
+
+              // no native decorations, we bring our own
+              &::-webkit-search-decoration,
+              &::-webkit-search-cancel-button,
+              &::-webkit-search-results-button,
+              &::-webkit-search-results-decoration {
+                -webkit-appearance: none;
+                display: none;
+              }
+
+              &:hover,
+              &:focus {
+                border-color: $color-main;
+              }
+            }
+
+            // loupe / x, switched via .has-value on the form (set by JS while typing)
+            .icon {
+              position: absolute;
+              top: 0;
+              right: 0;
+              width: 36px;
+              height: 36px;
+              margin: 0;
+              padding: 0;
+              border: 0;
+              background: none;
+              color: $color-text-subtle;
+              font: inherit;
+              line-height: 0;
+              cursor: pointer;
+              @include transition(color $speed-normal $easing);
+
+              svg {
+                position: absolute;
+                top: 50%;
+                left: 50%;
+                width: 18px;
+                height: 18px;
+                margin: -9px 0 0 -9px;
+                @include transition(all $speed-normal $easing);
+              }
+
+              .icon-clear {
+                opacity: 0;
+                transform: rotate(-90deg) scale(0.5);
+              }
+
+              &:hover {
+                color: $color-main;
+                @include transition(color $speed-faster $easing);
+              }
+            }
+
+            &.has-value .icon {
+              .icon-search {
+                opacity: 0;
+                transform: rotate(90deg) scale(0.5);
+              }
+              .icon-clear {
+                opacity: 1;
+                transform: none;
+              }
+            }
+          }
         }
       }
     }
+  }
+
+  .movies-results {
+    @include transition(opacity $speed-normal $easing);
+  }
+  &.is-searching .movies-results {
+    opacity: 0.5;
+  }
+
+  .no-movies {
+    margin: 40px 0;
+    text-align: center;
+    color: $color-text-subtle;
   }
 
   .info {

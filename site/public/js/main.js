@@ -288,7 +288,108 @@ ready(() => {
             includeSecondary.on('change', () => {
                 const value = includeSecondary.checked ? '1' : '0';
                 document.cookie = 'include_secondary_features=' + value + '; path=/; max-age=31536000; SameSite=Lax';
-                window.location.href = '/';
+                // keep an active search, but start over on page 1
+                const search = new URLSearchParams(window.location.search).get('s');
+                window.location.href = search ? '/?s=' + encodeURIComponent(search) : '/';
+            });
+        }
+
+        // search field: loupe while empty, x to clear once there's something in it.
+        // results show up while typing: we fetch the server-rendered page for the
+        // term (debounced) and swap in the list, count and pagination.
+        const searchField = find('.search-field');
+        if (searchField) {
+            const searchInput = searchField.find('input');
+            const searchIcon = searchField.find('.icon');
+            const searchResults = find('.movies-results');
+            const searchCount = find('.movies-filter .col-count');
+            const body = find('body');
+
+            const SEARCH_DEBOUNCE = 250;
+            let searchTimer = null;
+            let searchController = null;
+            let lastSearchTerm = searchInput.value.trim();
+
+            const updateSearchIcon = () => {
+                const hasValue = searchInput.value.trim() !== '';
+                searchField.classList.toggle('has-value', hasValue);
+                searchIcon.setAttribute('aria-label', hasValue ? 'Clear search' : 'Search');
+            };
+
+            const searchUrl = (term) => term !== '' ? '/?s=' + encodeURIComponent(term) : '/';
+
+            const runSearch = async (term) => {
+                if (term === lastSearchTerm) {
+                    return;
+                }
+                lastSearchTerm = term;
+
+                // a newer search wins, drop the one still in flight
+                if (searchController) {
+                    searchController.abort();
+                }
+                const controller = new AbortController();
+                searchController = controller;
+
+                body.classList.add('is-searching');
+
+                try {
+                    const res = await fetch(searchUrl(term), {signal: controller.signal});
+                    const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                    const newResults = doc.querySelector('.movies-results');
+                    const newCount = doc.querySelector('.movies-filter .col-count');
+
+                    if (!newResults || !newCount) {
+                        throw new Error('unexpected response');
+                    }
+
+                    searchResults.innerHTML = newResults.innerHTML;
+                    searchCount.innerHTML = newCount.innerHTML;
+
+                    // linkable url, but no history entry per keystroke
+                    history.replaceState(null, '', searchUrl(term));
+
+                } catch (err) {
+                    if (err.name === 'AbortError') {
+                        return;
+                    }
+                    // something went wrong, let the server render the page the normal way
+                    window.location.href = searchUrl(term);
+                    return;
+                }
+
+                if (searchController === controller) {
+                    body.classList.remove('is-searching');
+                }
+            };
+
+            const scheduleSearch = () => {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => runSearch(searchInput.value.trim()), SEARCH_DEBOUNCE);
+            };
+
+            searchInput.on('input', () => {
+                updateSearchIcon();
+                scheduleSearch();
+            });
+            updateSearchIcon();
+
+            // enter: search right away instead of waiting for the debounce
+            searchField.on('submit', (e) => {
+                e.preventDefault();
+                clearTimeout(searchTimer);
+                runSearch(searchInput.value.trim());
+            });
+
+            searchIcon.on('click', (e) => {
+                e.preventDefault();
+                if (searchInput.value !== '') {
+                    searchInput.value = '';
+                    updateSearchIcon();
+                    clearTimeout(searchTimer);
+                    runSearch('');
+                }
+                searchInput.focus();
             });
         }
     }
