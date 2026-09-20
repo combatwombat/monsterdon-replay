@@ -2,7 +2,7 @@
 
 <div class="content">
     <div class="info">
-        <a href="https://wiki.neuromatch.social/Monsterdon" target="_blank">#monsterdon</a> is a weekly monster movie watch party on <a href="https://joinmastodon.org/" target=_"blank">Mastodon</a>. It's <a href="https://timeloop.cafe/@Taweret" target="_blank">organized by Taweret</a>, with <a href="https://monsterdonbingo.neocities.org/" target="_blank">Bingo Cards by Cheri</a>, <a href="https://www.threadless.com/shop/@thediremushrump/design/monsterdon-doodles-color/">T-Shirts by Louisa</a>, made awesome by every contributor and held at 6 PM Pacific on Sundays (1&nbsp;AM UTC Mondays). If you missed it, replay the toots here and watch along.
+        <a href="https://wiki.neuromatch.social/Monsterdon" target="_blank">#monsterdon</a> is a weekly monster movie watch party on <a href="https://joinmastodon.org/" target=_"blank">Mastodon</a>, organized by <a href="https://timeloop.cafe/@Taweret">Taweret</a> and held at 6 PM Pacific on Sundays. We have <a href="https://monsterdonbingo.neocities.org/" target="_blank">Bingo Cards</a>, a <a href="https://eggplant.place/collection/6ICD4rDFsYEIcTpY8UTpdk">database</a>, <a href="https://www.threadless.com/shop/@thediremushrump/design/monsterdon-doodles-color/">T-Shirts</a>, <a href="https://gallery.don.monster/">statistics</a>, <a href="https://hachyderm.io/tags/MonsterdonDoubleFeature">double features</a> and <a href="https://hachyderm.io/tags/MonsterdonDrink>">drinks</a>. If you missed it, replay the toots here and watch along.
     </div>
 
     <div class="movies-filter">
