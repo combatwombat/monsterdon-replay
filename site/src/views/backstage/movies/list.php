@@ -105,7 +105,7 @@
                 </div>
                 <div class="field-group field-group-full og-editor-group">
                     <button type="button" class="toggle-section" data-label="OG Image Editor">+ OG Image Editor</button>
-                    <div class="og-editor section-content" style="display: none;" data-imdb-id="<?= h($movie['imdb_id']);?>" data-cover-opacity="<?= \Helpers\TMDB::OG_IMAGE_COVER_OPACITY;?>">
+                    <div class="og-editor section-content" style="display: none;" data-imdb-id="<?= h($movie['imdb_id']);?>" data-cover-opacity="<?= \App\Helpers\TMDB::OG_IMAGE_COVER_OPACITY;?>">
                         <canvas width="1200" height="630"></canvas>
                         <input type="range" min="0" max="100" step="1" value="<?= h($movie['og_image_cover_offset']);?>" title="drag the image or use this slider">
                     </div>
