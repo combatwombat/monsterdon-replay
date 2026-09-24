@@ -5,6 +5,9 @@ namespace App\Helpers;
 
 class TMDB extends \RTF\Base {
 
+    // opacity (0-100) of the cover image on the og:image background. mirrored by the backstage og:image editor
+    const OG_IMAGE_COVER_OPACITY = 30;
+
     function __construct($container) {
         $this->container = $container;
     }
@@ -131,8 +134,8 @@ class TMDB extends \RTF\Base {
         // Boost saturation of the cover only (GD has no built-in saturation filter)
         $this->boostSaturation($resizedCover, 1.4);
 
-        // Apply the resized cover to the new image with 12% opacity
-        imagecopymerge($newImage, $resizedCover, 0, $yOffset, 0, 0, $newCoverWidth, $newCoverHeight, 12);
+        // Apply the resized cover to the new image with OG_IMAGE_COVER_OPACITY
+        imagecopymerge($newImage, $resizedCover, 0, $yOffset, 0, 0, $newCoverWidth, $newCoverHeight, self::OG_IMAGE_COVER_OPACITY);
 
         // Copy foreground
         imagecopy($newImage, $fgImage, 0, 0, 0, 0, $width, $height);

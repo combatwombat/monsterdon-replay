@@ -65,6 +65,10 @@
         background: rgba($color-green, 0.05);
       }
 
+      &.dirty {
+        border-color: $color-main;
+      }
+
       .movie-card-header {
         display: flex;
         justify-content: space-between;
@@ -148,17 +152,50 @@
           grid-column: span 2;
         }
 
-        .extra-code-group {
-          .toggle-extra-code {
-            background: none;
-            color: $color-text;
-            padding: 8px 12px 8px 0;
-            cursor: pointer;
-            font-size: 0.9em;
-            margin-bottom: 10px;
-            width: auto;
+        .toggle-section {
+          background: none;
+          color: $color-text;
+          padding: 8px 12px 8px 0;
+          cursor: pointer;
+          font-size: 0.9em;
+          margin-bottom: 10px;
+          width: auto;
+        }
+
+        .og-editor {
+          position: relative;
+
+          canvas {
+            display: block;
+            width: calc(100% - 30px);
+            height: auto;
+            aspect-ratio: 1200 / 630;
+            border-radius: $border-radius-small;
+            cursor: grab;
+            touch-action: none;
+
+            &.dragging {
+              cursor: grabbing;
+            }
           }
 
+          // vertical slider next to the canvas: top = 0 (top of cover), bottom = 100
+          input[type="range"] {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 20px;
+            height: 100%;
+            padding: 0;
+            border: none;
+            background: none;
+            writing-mode: vertical-lr;
+            accent-color: $color-main;
+            cursor: pointer;
+          }
+        }
+
+        .extra-code-group {
           .extra-code-content {
             textarea {
               font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
@@ -180,6 +217,12 @@
         margin-top: 20px;
         text-align: center;
 
+        .save-status {
+          margin-right: 15px;
+          font-size: 0.9em;
+          color: $color-text-subtle;
+        }
+
         button {
           background: $color-green;
           color: white;
@@ -193,7 +236,17 @@
           &:hover {
             opacity: 0.8;
           }
+
+          &:disabled {
+            background: $color-border;
+            opacity: 0.6;
+            cursor: default;
+          }
         }
+      }
+
+      &.edit .movie-card-actions {
+        text-align: right;
       }
     }
 

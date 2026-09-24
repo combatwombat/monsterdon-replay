@@ -229,8 +229,9 @@ class BackstageMovies extends \RTF\Controller {
                 $this->tmdb->saveImage($_POST['imdb_id']);
             } else {
 
-                // different og_image_cover_offset? create new og:image
-                if ($movie['og_image_cover_offset'] !== $_POST['og_image_cover_offset']) {
+                // different og_image_cover_offset (or og:image missing)? create new og:image
+                $ogImage = __SITE__ . "/public/media/covers/" . $_POST['imdb_id'] . "_ogimage.png";
+                if ((int) $movie['og_image_cover_offset'] !== (int) $_POST['og_image_cover_offset'] || !file_exists($ogImage)) {
                     $this->tmdb->createOGImage($_POST['imdb_id'], $_POST['og_image_cover_offset']);
                 }
 
