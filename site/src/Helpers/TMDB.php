@@ -6,7 +6,7 @@ namespace App\Helpers;
 class TMDB extends \RTF\Base {
 
     // opacity (0-100) of the cover image on the og:image background. mirrored by the backstage og:image editor
-    const OG_IMAGE_COVER_OPACITY = 30;
+    const OG_IMAGE_COVER_OPACITY = 25;
 
     function __construct($container) {
         $this->container = $container;
