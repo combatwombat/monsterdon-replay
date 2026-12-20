@@ -209,6 +209,25 @@
     max-width: 510px;
     border-radius: $border-radius;
     background: $color-blue-subtle;
+
+    // #MonsterdonSavesChristmas: every letter is a <span>, blinking red/green like
+    // a string of Christmas lights. Neighbours are half a cycle apart.
+    .xmas-hashtag span {
+      color: var(--xmas-red);
+      text-shadow: 0 0 var(--xmas-glow) currentColor;
+
+      &:nth-child(even) {
+        color: var(--xmas-green);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        animation: xmas-blink var(--xmas-blink-duration) infinite;
+
+        &:nth-child(even) {
+          animation-delay: calc(var(--xmas-blink-duration) / -2);
+        }
+      }
+    }
   }
 
   .movies {
@@ -373,4 +392,18 @@
     }
 
   }
+}
+
+
+:root {
+  --xmas-red: #ec1111;          // hashtag letters, red phase
+  --xmas-green: #02af25;        // hashtag letters, green phase
+  --xmas-blink-duration: 1.6s;  // one full red → green → red cycle
+  --xmas-glow: 8px;             // blur of the glow around each letter ("light bulb")
+}
+
+// hold a color, then a short fade to the other one (the last 5% of each half)
+@keyframes xmas-blink {
+  0%, 45%, 100% { color: var(--xmas-red); }
+  50%, 95%      { color: var(--xmas-green); }
 }

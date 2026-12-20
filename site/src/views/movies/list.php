@@ -2,7 +2,11 @@
 
 <div class="content">
     <div class="info">
-        <a href="https://wiki.neuromatch.social/Monsterdon" target="_blank">#monsterdon</a> is a weekly monster movie watch party on <a href="https://joinmastodon.org/" target=_"blank">Mastodon</a>, organized by <a href="https://timeloop.cafe/@Taweret">Taweret</a> and held at 6 PM Pacific on Sundays. We have <a href="https://monsterdonbingo.neocities.org/" target="_blank">Bingo Cards</a>, a <a href="https://eggplant.place/collection/6ICD4rDFsYEIcTpY8UTpdk">database</a>, <a href="https://www.threadless.com/shop/@thediremushrump/design/monsterdon-doodles-color/">T-Shirts</a>, <a href="https://gallery.don.monster/">statistics</a>, <a href="https://hachyderm.io/tags/MonsterdonDoubleFeature">double features</a> and <a href="https://hachyderm.io/tags/MonsterdonDrink>">drinks</a>. If you missed it, replay the toots here and watch along.
+        <a href="https://wiki.neuromatch.social/Monsterdon" target="_blank">#monsterdon</a> is a weekly monster movie watch party on <a href="https://joinmastodon.org/" target="_blank">Mastodon</a>, organized by <a href="https://timeloop.cafe/@Taweret">Taweret</a> and held at 6 PM Pacific on Sundays. We have <a href="https://monsterdonbingo.neocities.org/" target="_blank">Bingo Cards</a>, a <a href="https://eggplant.place/collection/6ICD4rDFsYEIcTpY8UTpdk">database</a>, <a href="https://www.threadless.com/shop/@thediremushrump/design/monsterdon-doodles-color/">T-Shirts</a>, <a href="https://gallery.don.monster/">statistics</a>, <a href="https://hachyderm.io/tags/MonsterdonDoubleFeature">double features</a> and <a href="https://hachyderm.io/tags/MonsterdonDrink">drinks</a>. If you missed it, replay the toots here and watch along.<br>
+        <br>
+        Also, for the second time, <a class="xmas-hashtag" href="https://mastodon.social/tags/MonsterdonSavesChristmas" target="_blank" aria-label="#MonsterdonSavesChristmas"><?php foreach (mb_str_split('#MonsterdonSavesChristmas') as $char): ?><span><?= $char ?></span><?php endforeach; ?></a>!
+        Donate to any charity and help beat last year's $13k. <a href="https://timeloop.cafe/@Taweret/117813948092395637" target="_blank">More Info</a>.
+
     </div>
 
     <div class="movies-filter">
