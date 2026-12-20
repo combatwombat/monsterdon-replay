@@ -238,10 +238,7 @@ class Movies extends Controller {
         }
 
         // save in cache
-        $this->db->insert("cache", [
-            'name' => $cacheKey,
-            'value' => json_encode($toots)
-        ]);
+        $this->db->setCache($cacheKey, json_encode($toots));
 
         echo json_encode($toots);
     }
@@ -331,10 +328,7 @@ class Movies extends Controller {
         $subtitles = $this->subtitles->generate($toots, $movie['title'], $movie['duration']);
 
         // save in cache
-        $this->db->insert("cache", [
-            'name' => $cacheKey,
-            'value' => base64_encode($subtitles)
-        ]);
+        $this->db->setCache($cacheKey, base64_encode($subtitles));
 
         header('Content-Type: text/plain');
         header('Content-Disposition: attachment; filename="' . $movie['slug'] . '.ass"');

@@ -54,7 +54,13 @@ class Base {
 
         print_r($text);
 
-        // keep only the last x lines of logs
+        // keep only the last x lines of logs. Reading the whole file is expensive
+        // (the worker logs every toot), so only check on the first call of a
+        // request/process and then every 500 calls.
+        static $calls = 0;
+        if (++$calls % 500 !== 1) {
+            return;
+        }
         $lines = file($filePath);
         if (count($lines) > $this->logLength) {
             $lines = array_slice($lines, -$this->logLength);

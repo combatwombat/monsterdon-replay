@@ -66,12 +66,38 @@ class TootsWorker extends Base {
     }
 
     /**
-     * Fetch all toots for the hashtag until config.mastodon.oldestTootDateTime.
-     * Before fetching toots, sets found_on_mastodon to 0 for all toots.
+     * Start of the "live" window. Toots older than this are archived: they stay in
+     * the database and are shown as usual, but the worker no longer re-fetches them,
+     * so edits or deletions on Mastodon aren't picked up anymore. Movies that ended
+     * before this are frozen: their cache is only rebuilt when the movie is edited
+     * in backstage (or by the rebuild_movie_cache CLI command).
+     *
+     * config.mastodon.archiveTootsOlderThanSeconds: missing = 1 year, 0 = never archive.
+     * @return string|null Y-m-d H:i:s, or null if archiving is off
+     */
+    public function archiveCutoff() {
+        $seconds = $this->config('mastodon.archiveTootsOlderThanSeconds');
+
+        if ($seconds === null) {
+            $seconds = 60 * 60 * 24 * 365;
+        }
+
+        if (!$seconds) {
+            return null;
+        }
+
+        return (new \DateTime())->sub(new \DateInterval('PT' . (int)$seconds . 'S'))->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * Fetch all toots of the live window (see archiveCutoff()), or all toots back to
+     * config.mastodon.oldestTootDateTime if archiving is off.
+     * Before fetching toots, sets found_on_mastodon to 0 for all toots in the window.
      * During fetching, adds new toots and replaces data for existing toots.
-     * After fetching all toots, sets visible to 0 for all toots that have not been found on mastodon in this run.
-     * After fetching all toots, also deletes those, that are not found_on_mastodon and where last_found_on_mastodon datetime is older than a week.
-     * Used for re-saving all toots (to catch edited ones) and hiding and eventually deleting toots that are deleted from Mastodon.
+     * After fetching, sets visible to 0 for toots in the window that have not been found on mastodon in this run.
+     * Optionally also deletes those that are not found_on_mastodon and where last_found_on_mastodon datetime is older than a week.
+     * Used for re-saving toots (to catch edited ones) and hiding and eventually deleting toots that are deleted from Mastodon.
+     * Archived toots are left untouched.
      *
      * @param $deleteOldInvisibleToots boolean delete toots that are not found_on_mastodon and where last_found_on_mastodon datetime is older than config.mastodon.keepInvisibleTootsForSeconds
      * @return array with 'newTootCount' (int), 'updatedTootCount' (int), 'error' (bool)
@@ -80,40 +106,37 @@ class TootsWorker extends Base {
 
         // before first time: UPDATE toots SET visible = 1, found_on_mastodon = 1, last_found_on_mastodon = NOW();
 
-        $this->log("resaving all toots");
+        $cutoff = $this->archiveCutoff() ?? $this->config('mastodon.oldestTootDateTime');
+        $inWindow = ['cutoff' => $cutoff];
 
-        // set found_on_mastodon to 0/false for all toots
-        $this->log("Setting found_on_mastodon to 0 for all toots");
-        $this->db->update("toots", ['found_on_mastodon' => false]);
+        $this->log("resaving all toots since " . $cutoff);
 
-        // fetch all toots until oldestTootDateTime, update existing toots
-        $res = $this->saveToots(false, null, true);
+        // set found_on_mastodon to 0/false for all toots in the window
+        $this->log("Setting found_on_mastodon to 0 for all toots since " . $cutoff);
+        $this->db->execute("UPDATE toots SET found_on_mastodon = 0 WHERE created_at >= :cutoff", $inWindow);
+
+        // fetch all toots until the cutoff, update existing toots
+        $res = $this->saveToots(false, $cutoff, true);
 
         // get number of toots with found_on_mastodon = false
-        $row = $this->db->fetch("SELECT COUNT(*) as count FROM toots WHERE found_on_mastodon = 0");
+        $row = $this->db->fetch("SELECT COUNT(*) as count FROM toots WHERE found_on_mastodon = 0 AND created_at >= :cutoff", $inWindow);
         $notFoundTootCount = $row['count'];
 
         // error fetching toots? reset found_on_mastodon back to 1
         if ($res['error']) {
             $this->log("Error fetching toots. Resetting found_on_mastodon to 1 for all toots");
-            $this->db->update("toots", ['found_on_mastodon' => true]);
+            $this->db->execute("UPDATE toots SET found_on_mastodon = 1 WHERE created_at >= :cutoff", $inWindow);
             return $res;
         }
 
         if ($notFoundTootCount > 1000) {
             $this->log("More than 1000 toots not found on Mastodon. Something is wrong ಠ_ಠ. Resetting found_on_mastodon to 1 for all toots");
-            $this->db->update("toots", ['found_on_mastodon' => true]);
+            $this->db->execute("UPDATE toots SET found_on_mastodon = 1 WHERE created_at >= :cutoff", $inWindow);
             return $res;
         }
 
-        $toots = $this->db->getAll("toots");
-
         $this->log("Hiding all toots that have not been found on mastodon in this run");
-        foreach ($toots as $toot) {
-            if (!$toot['found_on_mastodon']) {
-                $this->db->update("toots", ['visible' => false], ['id' => $toot['id']]);
-            }
-        }
+        $this->db->execute("UPDATE toots SET visible = 0 WHERE found_on_mastodon = 0 AND created_at >= :cutoff", $inWindow);
 
         if ($deleteOldInvisibleToots) {
             $keepInvisibleTootsForSeconds = $this->config('mastodon.keepInvisibleTootsForSeconds');
@@ -123,12 +146,26 @@ class TootsWorker extends Base {
                 $cutoffDatetime->sub(new \DateInterval('PT' . $keepInvisibleTootsForSeconds . 'S'));
                 $this->log("Deleting invisible toots that have last been found on mastodon before " . $cutoffDatetime->format('Y-m-d H:i:s'));
 
-                $this->db->execute("DELETE FROM toots WHERE found_on_mastodon = 0 AND last_found_on_mastodon < :cutoff", ['cutoff' => $cutoffDatetime->format('Y-m-d H:i:s')]);
+                $this->db->execute("DELETE FROM toots WHERE found_on_mastodon = 0 AND last_found_on_mastodon < :lastFound AND created_at >= :cutoff", ['lastFound' => $cutoffDatetime->format('Y-m-d H:i:s'), 'cutoff' => $cutoff]);
             }
 
         }
 
         return $res;
+    }
+
+    /**
+     * Delete /best-of cache entries that are past the longest TTL. They are never read
+     * again, but nothing else removes them (each filter/sort/page combination is its own entry).
+     * @return int number of deleted entries
+     */
+    public function purgeExpiredBestOfCache() {
+        $deleted = $this->db->execute(
+            "DELETE FROM cache WHERE name LIKE 'best-of:%' AND created_at < :expired",
+            ['expired' => date('Y-m-d H:i:s', time() - \App\Controllers\BestOf::MAX_CACHE_TTL)]
+        );
+        $this->log("Purged " . $deleted . " expired best-of cache entries");
+        return $deleted;
     }
 
     /**

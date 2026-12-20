@@ -9,14 +9,20 @@ class BestOf extends Controller {
 
     const PAGE_SIZE = 100;
 
+    // Each has a matching (visible, column, created_at) index on toots.
+    // score is a virtual column: favourites_count + 2*reblogs_count + replies_count
+    // (see site/config/migrations/2026-12-20-toots-indexes.sql).
     const SORTS = [
-        'favs'    => 'favourites_count',
-        'boosts'  => 'reblogs_count',
-        'replies' => 'replies_count',
-        'score'   => '(favourites_count + 2*reblogs_count + replies_count)',
+        'favs'    => 't.favourites_count',
+        'boosts'  => 't.reblogs_count',
+        'replies' => 't.replies_count',
+        'score'   => 't.score',
     ];
 
     const MEDIA = ['all', 'image', 'video', 'audio', 'any'];
+
+    // Longest cache TTL. Older best-of entries are dead; the worker purges them.
+    const MAX_CACHE_TTL = 30 * 86400;
 
     public function list($slug = null) {
 
@@ -72,7 +78,7 @@ class BestOf extends Controller {
             case 'image': $where[] = "t.has_image = 1"; break;
             case 'video': $where[] = "t.has_video = 1"; break;
             case 'audio': $where[] = "t.has_audio = 1"; break;
-            case 'any':   $where[] = "(t.has_image = 1 OR t.has_video = 1 OR t.has_audio = 1)"; break;
+            case 'any':   $where[] = "t.has_media = 1"; break; // virtual: has_image OR has_video OR has_audio
         }
 
         $whereSQL = implode(" AND ", $where);
@@ -110,13 +116,25 @@ class BestOf extends Controller {
             // Over-fetch a bit when TootFilter applies so filtered-out toots don't thin the page.
             $fetchLimit = $filter && $filter['mode'] !== 'none' ? $pageSize * 2 : $pageSize;
 
+            // A movie window holds a few thousand toots at most: read the window and
+            // sort it. Without the hint, MySQL may walk the whole sort index backwards
+            // hoping to fill the LIMIT early, which never happens if the window has
+            // fewer matches than the LIMIT (~1 s locally, far worse on live).
+            $indexHint = $slug !== null ? "FORCE INDEX (idx_visible_created_at)" : "";
+
+            // Deferred join: pick the page's ids from the index alone, then load the
+            // (large) data column for just those rows.
             $rows = $this->db->fetchAll(
                 "SELECT t.id, t.data, t.created_at, t.favourites_count, t.reblogs_count, t.replies_count,
                         t.has_image, t.has_video, t.has_audio
-                 FROM toots t
-                 WHERE $whereSQL
-                 ORDER BY $orderBy DESC, t.created_at DESC
-                 LIMIT $fetchLimit OFFSET $offset",
+                 FROM (
+                     SELECT t.id FROM toots t $indexHint
+                     WHERE $whereSQL
+                     ORDER BY $orderBy DESC, t.created_at DESC, t.id DESC
+                     LIMIT $fetchLimit OFFSET $offset
+                 ) page
+                 JOIN toots t ON t.id = page.id
+                 ORDER BY $orderBy DESC, t.created_at DESC, t.id DESC",
                 $params
             );
 
@@ -130,6 +148,8 @@ class BestOf extends Controller {
 
                 if ($filter && !TootFilter::matches($data, $filter)) continue;
 
+                // the view only needs the decoded copy; don't cache the JSON twice
+                unset($row['data']);
                 $row['parsed']      = $data;
                 $row['movie_slug']  = null;
                 $row['movie_title'] = null;
@@ -152,11 +172,7 @@ class BestOf extends Controller {
                 if ($kept >= $pageSize) break;
             }
 
-            $this->db->delete("cache", ["name" => $cacheKey]);
-            $this->db->insert("cache", [
-                'name'  => $cacheKey,
-                'value' => json_encode(['toots' => $toots, 'totalCount' => $totalCount]),
-            ]);
+            $this->db->setCache($cacheKey, json_encode(['toots' => $toots, 'totalCount' => $totalCount]));
         }
 
         $totalPages = max(1, (int)ceil($totalCount / $pageSize));
@@ -225,7 +241,7 @@ class BestOf extends Controller {
             if ($youngestEnd === null || $mEnd > $youngestEnd) $youngestEnd = $mEnd;
         }
 
-        if ($youngestEnd === null) return 30 * 86400;
+        if ($youngestEnd === null) return self::MAX_CACHE_TTL;
 
         return max(86400, $this->ttlForAge(time() - $youngestEnd));
     }
@@ -234,7 +250,7 @@ class BestOf extends Controller {
         if ($ageSeconds < 12 * 3600)  return 3600;       // < 12h:  1h
         if ($ageSeconds < 7  * 86400) return 6 * 3600;   // < 7d:   6h
         if ($ageSeconds < 30 * 86400) return 86400;      // < 30d:  1d
-        return 30 * 86400;                               // >= 30d: 30d
+        return self::MAX_CACHE_TTL;                      // >= 30d: 30d
     }
 
     private function parseDate($s) {

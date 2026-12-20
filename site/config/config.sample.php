@@ -29,6 +29,11 @@ return [
 
         // how long to keep invisible toots in the database, in seconds (to delete them after they have been deleted from mastodon and repeatedly not found there)
         'keepInvisibleTootsForSeconds' => 60 * 60 * 24 * 7,
+
+        // toots older than this are archived: kept and shown as usual, but no longer re-fetched by the worker's
+        // weekly resave (so later edits/deletions on Mastodon are missed), and caches of movies in that range
+        // are only rebuilt when the movie is edited. 0 = never archive. Defaults to 1 year if missing.
+        'archiveTootsOlderThanSeconds' => 60 * 60 * 24 * 365,
     ],
     'apiKeys' => [
         'tmdb' => '1234',

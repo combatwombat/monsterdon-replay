@@ -109,6 +109,18 @@ class DB {
         return $this->execute("DELETE FROM cache WHERE name LIKE :prefix", ["prefix" => $prefix . '%']);
     }
 
+    /**
+     * Write a cache entry, replacing an existing one with the same name.
+     * REPLACE (not INSERT) so two requests filling the same entry at once don't
+     * fail with a duplicate key error. Also resets created_at, which TTLs rely on.
+     * @param string $name The cache key.
+     * @param string $value The value.
+     * @return int Number of affected rows.
+     */
+    public function setCache($name, $value) {
+        return $this->execute("REPLACE INTO cache (name, value) VALUES (:name, :value)", ["name" => $name, "value" => $value]);
+    }
+
 
     /**
      * Select data, return first element.

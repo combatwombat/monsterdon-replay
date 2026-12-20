@@ -62,13 +62,18 @@ CREATE TABLE `toots` (
   `has_image` tinyint(1) NOT NULL DEFAULT 0,
   `has_video` tinyint(1) NOT NULL DEFAULT 0,
   `has_audio` tinyint(1) NOT NULL DEFAULT 0,
+  `score` int unsigned GENERATED ALWAYS AS (`favourites_count` + 2 * `reblogs_count` + `replies_count`) VIRTUAL,
+  `has_media` tinyint(1) GENERATED ALWAYS AS (`has_image` OR `has_video` OR `has_audio`) VIRTUAL,
   PRIMARY KEY (`id`),
-  KEY `id` (`id`),
-  KEY `favourites_count` (`favourites_count`),
-  KEY `reblogs_count` (`reblogs_count`),
-  KEY `has_image` (`has_image`),
-  KEY `has_video` (`has_video`),
-  KEY `has_audio` (`has_audio`)
+  KEY `idx_visible_created_at` (`visible`, `created_at`),
+  KEY `idx_favs` (`visible`, `favourites_count`, `created_at`),
+  KEY `idx_boosts` (`visible`, `reblogs_count`, `created_at`),
+  KEY `idx_replies` (`visible`, `replies_count`, `created_at`),
+  KEY `idx_score` (`visible`, `score`, `created_at`),
+  KEY `idx_has_image` (`has_image`, `visible`),
+  KEY `idx_has_video` (`has_video`, `visible`),
+  KEY `idx_has_audio` (`has_audio`, `visible`),
+  KEY `idx_has_media` (`has_media`, `visible`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_520_ci;
 
 

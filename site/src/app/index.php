@@ -233,15 +233,25 @@ $app->cli("save_toots {first?}", function($first = 'catchup') {
 
             $tootsWorker->rebuildMovieCache($oldestTootDateTime->format("Y-m-d H:i:s"));
 
+            $tootsWorker->purgeExpiredBestOfCache();
+
             $first = null;
 
-        // or re-save all toots, updating them?
+        // or re-save all toots (of the live window, see TootsWorker::archiveCutoff()), updating them?
         } else if ($first == "resave" || $now > $lastResaveTime + $resaveInterval) {
 
             $res = $tootsWorker->resaveAllToots(false);
             $lastResaveTime = $now;
 
-            $tootsWorker->rebuildMovieCache();
+            // archived movies are frozen: only rebuild those that can contain re-saved toots
+            $archiveCutoff = $tootsWorker->archiveCutoff();
+            if ($archiveCutoff) {
+                $rebuildAfter = new \DateTime($archiveCutoff);
+                $rebuildAfter->sub(new \DateInterval("PT" . $rebuildCacheSecondsPadding . "S"));
+                $tootsWorker->rebuildMovieCache($rebuildAfter->format("Y-m-d H:i:s"));
+            } else {
+                $tootsWorker->rebuildMovieCache();
+            }
 
             $first = null;
 
