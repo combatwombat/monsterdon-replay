@@ -258,30 +258,11 @@ $app->cli("save_toots {first?}", function($first = 'catchup') {
         // or just save new toots?
         } else {
 
-            $res = $tootsWorker->saveNewToots();
-
-            if ($res['newTootCount'] > 0 || $res['updatedTootCount'] > 0) {
-
-                // create datetime from lastModifiedTootDatetime string
-                $oldestTootDateTime = new \DateTime($res['lastModifiedTootDatetime']);
-                $oldestTootDateTime->sub(new \DateInterval("PT" . $rebuildCacheSecondsPadding . "S"));
-
-                $tootsWorker->rebuildMovieCache($oldestTootDateTime->format("Y-m-d H:i:s"));
-            }
-
-
+            $res = $tootsWorker->fetchNewToots();
         }
 
         // wait less if there are new toots
-        if ($res['newTootCount'] > 0) {
-            sleep(5);
-        } else {
-            if ($res['error']) {
-                sleep(60);
-            } else {
-                sleep(60 * 5); // 5 minutes
-            }
-        }
+        sleep($tootsWorker->secondsUntilNextCheck($res));
 
     }
 });

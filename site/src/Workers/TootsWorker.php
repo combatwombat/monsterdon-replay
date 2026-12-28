@@ -9,6 +9,9 @@ class TootsWorker extends Base {
     public $imageDownloadWaitTime = 2; // wait at least 2 seconds between downloading images, more on 429 error
     public $movies;
 
+    // timestamp. during long runs: when to check for new toots next, see fetchNewTootsIfDue()
+    protected $nextNewTootsCheck = 0;
+
     public function __construct($container) {
         parent::setContainer($container);
     }
@@ -53,6 +56,58 @@ class TootsWorker extends Base {
      */
     public function saveNewToots() {
         return $this->saveToots(true, null);
+    }
+
+    /**
+     * Save newest toots and rebuild the cache of the movies they can belong to.
+     * @return array see saveNewToots()
+     */
+    public function fetchNewToots() {
+        $res = $this->saveNewToots();
+
+        if ($res['newTootCount'] > 0) {
+            $rebuildAfter = new \DateTime($res['lastModifiedTootDatetime']);
+            $rebuildAfter->sub(new \DateInterval('P1D'));
+            $this->rebuildMovieCache($rebuildAfter->format('Y-m-d H:i:s'));
+        }
+
+        return $res;
+    }
+
+    /**
+     * How long to wait before checking for new toots again: less if there were some.
+     * @param $res array result of saveToots()
+     * @return int seconds
+     */
+    public function secondsUntilNextCheck($res) {
+        if ($res['newTootCount'] > 0) {
+            return 5;
+        }
+
+        return $res['error'] ? 60 : 60 * 5;
+    }
+
+    /**
+     * Called between the pages of a long run (catchup, resave), so that new toots still
+     * show up while it is running. A resave takes many hours and can overlap with a movie.
+     * Errors are only logged: they must not abort the long run.
+     * @return void
+     */
+    protected function fetchNewTootsIfDue() {
+        if (time() < $this->nextNewTootsCheck) {
+            return;
+        }
+
+        $this->log("Checking for new toots in between");
+
+        try {
+            $wait = $this->secondsUntilNextCheck($this->fetchNewToots());
+        } catch (\Throwable $e) {
+            $this->log("Error checking for new toots in between: " . $e->getMessage());
+            $wait = 60;
+        }
+
+        $this->nextNewTootsCheck = time() + $wait;
     }
 
     /**
@@ -378,6 +433,11 @@ class TootsWorker extends Base {
             $this->log("Toot total: " . $tootCount);
 
             sleep(3);
+
+            // long run? check for new toots in between. (not when fetching new toots: that would recurse)
+            if (!$stopAtExistingToot) {
+                $this->fetchNewTootsIfDue();
+            }
 
         }
 
