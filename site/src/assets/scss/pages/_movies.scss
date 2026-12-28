@@ -133,6 +133,7 @@
               &:hover,
               &:focus {
                 border-color: $color-main;
+                @include transition(border-color $speed-faster $easing);
               }
             }
 
