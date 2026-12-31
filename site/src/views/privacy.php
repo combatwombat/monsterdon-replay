@@ -3,7 +3,7 @@
 
     <div class="content">
     <h1>Privacy Policy</h1>
-    <h3>Last updated 8. October 2024</h3>
+    <h3>Last updated 31. December 2026</h3>
 
     <hr>
 
@@ -29,6 +29,14 @@
     <h2>Cookies</h2>
     <p>
         This website does not use cookies, except for a necessary session cookie on the non-public parts of the site.
+    </p>
+
+    <h2>Visitor Statistics</h2>
+    <p>
+        We count page views with robalytics, our own counter. It uses no cookies, stores nothing on your device and doesn't recognise you when you return. For each view we save the page, the website you came from, country, device type, browser and hour. Your IP address is only used briefly in memory, to find the country and filter out bots and abuse. It is never saved.
+    </p>
+    <p>
+        Legal basis: legitimate interest in knowing how much the site is used (Art. 6(1)(f) GDPR). Details and how to object: <a href="https://robalytics.gerlach.dev/privacy">robalytics.gerlach.dev/privacy</a>
     </p>
 
     <h2>Server Log Files</h2>

@@ -5,7 +5,6 @@
     <a href="/privacy">Privacy Policy</a>
 </footer>
 </div>
-<!-- 100% privacy-first analytics -->
-<script async src="https://scripts.simpleanalyticscdn.com/latest.js"></script>
+<script defer src="https://robalytics.gerlach.dev/s.js"></script>
 </body>
 </html>
